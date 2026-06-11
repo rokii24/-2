@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام سلامة الأغذية السحابي المتكامل</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f3f4f6; }
+        .hidden { display: none !important; }
+        
+        /* شاشة تسجيل الدخول الأسطورية بحلفية فخمة جداً وتأثير زجاجي مودرن */
+        .login-container { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            background: linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.75)), 
+                        url('https://images.unsplash.com/photo-1595246140625-573b715d11dc?q=80&w=1920&auto=format&fit=crop') no-repeat center center;
+            background-size: cover;
+            padding: 20px;
+            position: relative;
+        }
+        
+        /* كارت زجاجي محفور ثلاثي الأبعاد Glassmorphism */
+        .login-card { 
+            background: rgba(255, 255, 255, 0.12); 
+            padding: 40px 35px; 
+            border-radius: 20px; 
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255,255,255,0.2); 
+            width: 100%; 
+            max-width: 420px; 
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .login-card:hover {
+            box-shadow: 0 25px 60px rgba(37, 99, 235, 0.25), inset 0 1px 3px rgba(255,255,255,0.3);
+            border-color: rgba(37, 99, 235, 0.4);
+        }
+
+        .login-header h2 { font-size: 1.85rem; margin-top: 10px; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .login-header p { color: #e2e8f0; font-size: 0.95rem; }
+        
+        .tip-box { 
+            background: rgba(37, 99, 235, 0.2); 
+            border-right: 4px solid #3b82f6; 
+            padding: 15px; 
+            border-radius: 10px; 
+            margin-bottom: 25px; 
+            font-size: 0.88rem; 
+            line-height: 1.6; 
+            color: #f1f5f9;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .form-group { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 0.95rem; font-weight: 500; color: #f8fafc; }
+        
+        .form-group input, .form-group select, .form-group textarea { 
+            padding: 12px 15px; 
+            border: 1px solid rgba(255, 255, 255, 0.25); 
+            border-radius: 10px; 
+            font-size: 0.95rem; 
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+        
+        .form-group input::placeholder, .form-group textarea::placeholder { color: #cbd5e1; opacity: 0.8; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25);
+        }
+
+        .form-group select option { background-color: #1e293b; color: white; }
+        .btn-login { 
+            background: #2563eb; 
+            color: white; 
+            border: none; 
+            padding: 14px; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            width: 100%; 
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-login:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5); }
+        .btn-login:disabled { background: #64748b; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        /* تأثير تحميل اللودر */
+        .loader-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 10;
+            gap: 15px;
+        }
+        .spinner {
+            width: 45px;
+            height: 45px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* الأقسام واللوحات الداخلية المتصلة بالسحابة */
+        .dashboard-container { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: #1e293b; color: white; padding: 20px; display: flex; flex-direction: column; }
+        .sidebar-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 30px; }
+        .sidebar-menu { display: flex; flex-direction: column; gap: 10px; flex-grow: 1; }
+        .menu-item { background: transparent; border: none; color: #cbd5e1; padding: 12px; text-align: right; width: 100%; cursor: pointer; border-radius: 6px; font-size: 1rem; display: flex; align-items: center; gap: 10px; }
+        .menu-item:hover, .menu-item.active { background: #334155; color: white; }
+        .main-content { flex-grow: 1; padding: 25px; background-color: #f3f4f6; overflow-y: auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .stats-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; flex: 1; min-width: 200px; display: flex; justify-content: space-between; align-items: center; border-right: 5px solid #10b981; }
+        .form-box, .products-list-box, .chart-box { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        
+        .form-actions-row { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-submit { background: #2563eb; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; flex: 4; transition: background 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-submit:hover { background: #1d4ed8; }
+        .btn-reset-page { background: #64748b; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; flex: 1; transition: background 0.2s; display: flex; justify-content: center; align-items: center; }
+        .btn-reset-page:hover { background: #475569; }
+
+        .btn-logout { background: #ef4444; color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; width: 100%; text-align: center; margin-top: auto;}
+        
+        .products-table { width: 100%; border-collapse: collapse; text-align: right; margin-top: 15px; }
+        .products-table th, .products-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        .products-table th { background: #f8fafc; }
+        .charts-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .chart-box { flex: 1; min-width: 300px; }
+        .chart-wrapper { height: 280px; position: relative; }
+
+        /* أزرار العمليات للرسائل */
+        .btn-approve { background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; margin-left: 5px; }
+        .btn-approve:hover { background: #059669; }
+        .btn-reject { background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
+        .btn-reject:hover { background: #dc2626; }
+        .btn-toggle-status { background: #f5a623; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
+        .btn-toggle-status:hover { background: #d97706; }
+        
+        .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; }
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-approved { background: #d1fae5; color: #065f46; }
+        .status-rejected { background: #fee2e2; color: #991b1b; }
+        
+        /* كارت التنبيهات الجديد */
+        .alert-card { background: #fff5f5; border-right: 5px solid #ef4444; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <div id="loginPage" class="login-container">
+        <div id="loginLoader" class="loader-overlay hidden">
+            <div class="spinner"></div>
+            <strong>جاري فحص البيانات والاتصال بالسحابة وفحص الصلاحية...</strong>
+        </div>
+        <div class="login-card">
+            <div class="login-header" style="text-align: center; margin-bottom: 25px;">
+                <i class="fa-solid fa-shield-halved logo-icon" style="font-size: 3.5rem; color: #3b82f6; filter: drop-shadow(0 2px 8px rgba(59,130,246,0.4));"></i>
+                <h2>تسجيل الدخول</h2>
+                <p>نظام إدارة ومتابعة مشروع سلامة الأغذية</p>
+            </div>
+            <div class="tip-box">
+                <strong>🔐 بيانات الدخول المعتمدة:</strong><br>
+                • <b>الأدمن:</b> admin@system.com | الباسوورد: Admin@2026<br>
+                • <b>المتاجر:</b> يتم فحص التفعيل وتاريخ الصلاحية تلقائياً من الـ Firestore.
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-envelope" style="margin-left: 6px;"></i> البريد الإلكتروني</label>
+                    <input type="email" id="email" placeholder="أدخل البريد الإلكتروني الخاص بك" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fa-solid fa-lock" style="margin-left: 6px;"></i> كلمة المرور</label>
+                    <input type="password" id="password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="submitLoginBtn" class="btn-login" style="margin-top: 10px;">
+                    <span>دخول آمن للنظام</span> 
+                    <i class="fa-solid fa-arrow-left-to-bracket" style="font-size:0.9rem;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="storeDashboardPage" class="dashboard-container hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-store"></i>
+                <h3>لوحة المتجر الخاص بي</h3>
+            </div>
+            <nav class="sidebar-menu">
+                <button id="btnStoreProductsTab" class="menu-item active" onclick="switchStoreTab('products')"><i class="fa-solid fa-cubes"></i> المنتجات والصلاحيات</button>
+                <button id="btnStoreMessagesTab" class="menu-item" onclick="switchStoreTab('messages')"><i class="fa-solid fa-paper-plane"></i> إرسال طلب / رسالة للأدمن</button>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn-logout" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="user-profile">
+                    <span>مرحباً بكِ، صاحب متجر <strong id="storeDashboardName">المتجر</strong> 👋</span>
+                </div>
+                <div class="project-badge" style="background: #10b981; color: white; padding: 5px 15px; border-radius: 20px;">لوحة المتجر الخاصة</div>
+            </header>
+
+            <!-- حاوية التنبيهات العاجلة المرسلة من الإدارة للمتجر -->
+            <div id="storeAlertsContainer"></div>
+
+            <div id="storeProductsTabContent" class="content-body">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="form-box" style="flex: 1; min-width: 300px;">
+                        <h3><i class="fa-solid fa-plus-circle"></i> إضافة منتج جديد للمخزن</h3>
+                        <form id="addProductForm" onsubmit="addNewProduct(event)">
+                            <div class="form-group">
+                                <label style="color:#334155;">اسم المنتج</label>
+                                <input type="text" id="prodName" placeholder="مثال: لبن جهينة طازج" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">تصنيف المنتج</label>
+                                <select id="prodCategory" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                                    <option value="">جاري تحميل التصنيفات...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">تاريخ الإنتاج / التعبئة</label>
+                                <input type="date" id="prodDate" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">مدة الصلاحية (بالأيام)</label>
+                                <input type="number" id="prodDuration" placeholder="ملاحظة: الالبان حدها الاقصى 14 يوماً" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-actions-row">
+                                <button type="submit" class="btn-submit">حفظ وإدراج المنتج في السحابة</button>
+                                <button type="button" class="btn-reset-page" title="إعادة تعيين وتفريغ الصفحة" onclick="resetFormAndBlank('addProductForm')"><i class="fa-solid fa-rotate-right"></i></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="products-list-box" style="flex: 2; min-width: 400px;">
+                        <h3><i class="fa-solid fa-list-check"></i> قائمة منتجات متجرك</h3>
+                        <table class="products-table" id="storeProductsTable">
+                            <thead>
+                                <tr>
+                                    <th>المنتج</th>
+                                    <th>الفئة</th>
+                                    <th>تاريخ الإنتاج</th>
+                                    <th>مدة الصلاحية</th>
+                                    <th>تاريخ الانتهاء المتوقع 📅</th>
+                                    <th>الحالة المتبقية</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="6" style="text-align:center;">جاري جلب البيانات حياً...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="storeMessagesTabContent" class="content-body hidden">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="form-box" style="flex: 1; min-width: 300px;">
+                        <h3><i class="fa-solid fa-envelope-open-text"></i> إنشاء طلب أو رسالة جديدة للأدمن</h3>
+                        <form id="sendMessageForm" onsubmit="sendStoreMessage(event)">
+                            <div class="form-group">
+                                <label style="color:#334155;">عنوان الرسالة / الطلب</label>
+                                <input type="text" id="msgSubject" placeholder="مثال: طلب زيادة فئة جديدة، استفسار عن الصلاحيات" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">تفاصيل الرسالة</label>
+                                <textarea id="msgBody" rows="5" placeholder="اكتب تفاصيل طلبك هنا بوضوح..." required style="color:#1e293b; border-color:#cbd5e1; background:transparent; resize: none;"></textarea>
+                            </div>
+                            <div class="form-actions-row">
+                                <button type="submit" class="btn-submit">إرسال الطلب فوراً للسحابة <i class="fa-solid fa-paper-plane" style="margin-right:5px;"></i></button>
+                                <button type="button" class="btn-reset-page" title="إعادة تعيين وتفريغ الصفحة" onclick="resetFormAndBlank('sendMessageForm')"><i class="fa-solid fa-rotate-right"></i></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="products-list-box" style="flex: 1.5; min-width: 350px;">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> سجل طلباتك السابقة وحالتها</h3>
+                        <table class="products-table">
+                            <thead>
+                                <tr>
+                                    <th>العنوان</th>
+                                    <th>تاريخ الإرسال</th>
+                                    <th>حالة الطلب</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myMessagesTableBody">
+                                <tr><td colspan="3" style="text-align:center;">جاري تحميل سجل الرسائل...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="adminDashboardPage" class="dashboard-container hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-shield-halved"></i>
+                <h3>لوحة الأدمن العام</h3>
+            </div>
+            <nav class="sidebar-menu">
+                <button id="btnAdminOverview" class="menu-item active" onclick="switchAdminTab('overview')">
+                    <i class="fa-solid fa-chart-pie"></i> نظرة عامة على المنصة
+                </button>
+                <button id="btnAdminUsers" class="menu-item" onclick="switchAdminTab('users')">
+                    <i class="fa-solid fa-users"></i> إدارة المستخدمين الصلاحيات
+                </button>
+                <button id="btnAdminCategories" class="menu-item" onclick="switchAdminTab('categories')">
+                    <i class="fa-solid fa-tags"></i> إدارة التصنيفات والفئات
+                </button>
+                <button id="btnAdminMessages" class="menu-item" onclick="switchAdminTab('messages')">
+                    <i class="fa-solid fa-comments"></i> طلبات ورسائل المتاجر
+                </button>
+                <!-- التبويب الجانبي الجديد للأدمن لإرسال نوتفكيشن وتنبيهات للمتاجر -->
+                <button id="btnAdminNotifications" class="menu-item" onclick="switchAdminTab('notifications')">
+                    <i class="fa-solid fa-bell"></i> إرسال تنبيهات الصلاحية 🔔
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn-logout" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="user-profile">
+                    <span>مرحباً بكِ، المسؤول العام للنظام 👑</span>
+                </div>
+                <div class="project-badge" style="background: #0284c7; color: white; padding: 5px 15px; border-radius: 20px;">التحكم الإداري العام</div>
+            </header>
+
+            <div id="adminOverviewTab" class="admin-tab-content">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-number" id="totalStoresBadge" style="font-size:2rem; font-weight:bold;">0</div>
+                            <div style="color:#64748b;">عدد المتاجر المشتركة</div>
+                        </div>
+                        <i class="fa-solid fa-store-alt" style="font-size: 2rem; color: #10b981;"></i>
+                    </div>
+                    <div class="stat-card" style="border-right-color: #3b82f6;">
+                        <div>
+                            <div class="stat-number" id="totalCategoriesBadge" style="font-size:2rem; font-weight:bold;">0</div>
+                            <div style="color:#64748b;">إجمالي فئات المنتجات</div>
+                        </div>
+                        <i class="fa-solid fa-tags" style="font-size: 2rem; color: #3b82f6;"></i>
+                    </div>
+                    <div class="stat-card" style="border-right-color: #e65c40;">
+                        <div>
+                            <div class="stat-number" id="totalProductsBadge" style="font-size:2rem; font-weight:bold;">0</div>
+                            <div style="color:#64748b;">إجمالي المنتجات المراقبة حياً</div>
+                        </div>
+                        <i class="fa-solid fa-boxes-stacked" style="font-size: 2rem; color: #e65c40;"></i>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-box">
+                        <h3>📊 إحصائيات وهيكلة المنصة (قاعدة البيانات)</h3>
+                        <div class="chart-wrapper"><canvas id="adminBarChart"></canvas></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>📈 توزيع المنتجات (حسب الفئات بالسحابة)</h3>
+                        <div class="chart-wrapper"><canvas id="adminRiskChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="chart-box" style="margin-top: 20px;">
+                    <h3><i class="fa-solid fa-map-location-dot"></i> المنافذ والمتاجر المتصلة جغرافياً</h3>
+                    <div id="liveMapMockup" style="background: #f8fafc; padding: 25px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto;">
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminUsersTab" class="admin-tab-content hidden">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="form-box" style="flex: 1; min-width: 300px;">
+                        <h3><i class="fa-solid fa-user-plus"></i> إضافة مستخدم جديد وضبط صلاحيته</h3>
+                        <form id="addUserForm" onsubmit="addNewUser(event)">
+                            <div class="form-group">
+                                <label style="color:#334155;">اسم المستخدم</label>
+                                <input type="text" id="userName" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">البريد الإلكتروني</label>
+                                <input type="email" id="userEmail" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">كلمة المرور</label>
+                                <input type="password" id="userPassword" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">اسم السوبر ماركت أو الفرع</label>
+                                <input type="text" id="userMarket" placeholder="مثال: خيرات زمان" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">تاريخ انتهاء صلاحية الحساب 📆</label>
+                                <input type="date" id="userExpiryDate" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-group">
+                                <label style="color:#334155;">الحالة المبدئية</label>
+                                <select id="userStatus" style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                                    <option value="active">نشط (Active)</option>
+                                    <option value="inactive">غير نشط (Deactive)</option>
+                                </select>
+                            </div>
+                            <div class="form-actions-row">
+                                <button type="submit" class="btn-submit">إضافة مستخدم وإدراجه</button>
+                                <button type="button" class="btn-reset-page" title="إعادة تعيين وتفريغ الصفحة" onclick="resetFormAndBlank('addUserForm')"><i class="fa-solid fa-rotate-right"></i></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="products-list-box" style="flex: 2; min-width: 420px;">
+                        <h3><i class="fa-solid fa-users-gear"></i> إدارة صلاحيات وحالات حسابات المتاجر</h3>
+                        <table class="products-table">
+                            <thead>
+                                <tr>
+                                    <th>الاسم / المتجر</th>
+                                    <th>الإيميل</th>
+                                    <th>تاريخ انتهاء الصلاحية</th>
+                                    <th>الحالة</th>
+                                    <th style="text-align:center;">التحكم بالسحابة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr><td colspan="5" style="text-align:center;">جاري تحميل البيانات حياً...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminCategoriesTab" class="admin-tab-content hidden">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="form-box" style="flex: 1; min-width: 300px;">
+                        <h3><i class="fa-solid fa-folder-plus"></i> إضافة تصنيف منتجات جديد</h3>
+                        <form id="addCategoryForm" onsubmit="addNewCategory(event)">
+                            <div class="form-group">
+                                <label style="color:#334155;">اسم التصنيف (بالعربية)</label>
+                                <input type="text" id="categoryName" placeholder="مثال: ألبان وأجبان، لحوم مجمدة، مأكولات بحرية" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                            </div>
+                            <div class="form-actions-row">
+                                <button type="submit" class="btn-submit">حفظ الفئة في الفايربيز</button>
+                                <button type="button" class="btn-reset-page" title="إعادة تعيين وتفريغ الصفحة" onclick="resetFormAndBlank('addCategoryForm')"><i class="fa-solid fa-rotate-right"></i></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="products-list-box" style="flex: 1.5; min-width: 350px;">
+                        <h3><i class="fa-solid fa-tags"></i> التصنيفات المعتمدة بالنظام حالياً</h3>
+                        <table class="products-table">
+                            <thead>
+                                <tr>
+                                    <th>اسم التصنيف بالسحابة</th>
+                                    <th>تاريخ الإنشاء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoriesTableBody">
+                                <tr><td colspan="2" style="text-align:center;">جاري جلب التصنيفات...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminMessagesTab" class="admin-tab-content hidden">
+                <div class="products-list-box">
+                    <h3><i class="fa-solid fa-comments"></i> طلبات المتاجر الواردة حياً</h3>
+                    <table class="products-table">
+                        <thead>
+                            <tr>
+                                <th>المتجر المرسل</th>
+                                <th>عنوان الطلب</th>
+                                <th>تفاصيل الرسالة</th>
+                                <th>تاريخ الإرسال</th>
+                                <th>الحالة الحالية</th>
+                                <th style="text-align: center;">إجراءات الإدارة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminMessagesTableBody">
+                            <tr><td colspan="6" style="text-align:center;">جاري مراقبة الرسائل حياً...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- صفحة الإشعارات والتنبيهات الجديدة المخصصة للأدمن -->
+            <div id="adminNotificationsTab" class="admin-tab-content hidden">
+                <div class="form-box" style="max-width: 600px; margin: 0 auto;">
+                    <h3><i class="fa-solid fa-bullhorn"></i> إرسال تنبيه صلاحية عاجل إلى متجر معين</h3>
+                    <form id="sendNotificationForm" onsubmit="sendAdminNotification(event)">
+                        <div class="form-group">
+                            <label style="color:#334155;">تحديد المتجر المستهدف</label>
+                            <select id="notifTargetStore" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                                <option value="">اختر المتجر لتنبيهه...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label style="color:#334155;">مهلة التنبيه / الصلاحية المتبقية ⏳</label>
+                            <select id="notifPeriod" required style="color:#1e293b; border-color:#cbd5e1; background:transparent;">
+                                <option value="قبل 10 أيام">باقي 10 أيام على انتهاء الصلاحية</option>
+                                <option value="قبل أسبوعين">باقي أسبوعين (14 يوماً) على انتهاء الصلاحية</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label style="color:#334155;">نص رسالة التحذير</label>
+                            <textarea id="notifMessage" rows="4" placeholder="مثال: يرجى مراجعة مخازن الألبان، تم رصد منتجات اقتربت صلاحيتها من الانتهاء..." required style="color:#1e293b; border-color:#cbd5e1; background:transparent; resize: none;"></textarea>
+                        </div>
+                        <div class="form-actions-row">
+                            <button type="submit" class="btn-submit">بث التنبيه للمتجر فوراً <i class="fa-solid fa-paper-plane" style="margin-right:5px;"></i></button>
+                            <button type="button" class="btn-reset-page" title="تفريغ الحقول" onclick="resetFormAndBlank('sendNotificationForm')"><i class="fa-solid fa-rotate-right"></i></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, onSnapshot, query, where, updateDoc, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window.switchAdminTab = switchAdminTab;
+        window.switchStoreTab = switchStoreTab;
+        window.addNewUser = addNewUser;
+        window.addNewCategory = addNewCategory;
+        window.handleLogin = handleLogin;
+        window.handleLogout = handleLogout;
+        window.addNewProduct = addNewProduct;
+        window.sendStoreMessage = sendStoreMessage;
+        window.updateMessageStatus = updateMessageStatus;
+        window.toggleUserActiveStatus = toggleUserActiveStatus;
+        window.resetFormAndBlank = resetFormAndBlank;
+        window.sendAdminNotification = sendAdminNotification;
+        window.dismissAlert = dismissAlert;
+
+        let activeListeners = [];
+        let riskChartInstance = null;
+        let barChartInstance = null;
+
+        let globalCounts = { stores: 0, categories: 0, products: 0 };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const userSession = localStorage.getItem("userSession");
+            if (userSession) {
+                const userData = JSON.parse(userSession);
+                routeUser(userData);
+            }
+        });
+
+        function routeUser(user) {
+            document.getElementById('loginPage').classList.add('hidden');
+            if (user.role === 'admin') {
+                document.getElementById('adminDashboardPage').classList.remove('hidden');
+                switchAdminTab('overview');
+            } else {
+                document.getElementById('storeDashboardPage').classList.remove('hidden');
+                document.getElementById('storeDashboardName').innerText = user.market || "المتجر";
+                switchStoreTab('products');
+                listenToIncomingAlerts(user.market);
+            }
+        }
+
+        function resetFormAndBlank(formId) {
+            const form = document.getElementById(formId);
+            if(form) {
+                form.reset();
+                alert("🔄 تم تنظيف النموذج ومسح المدخلات بنجاح لإدخال داتا جديدة!");
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            document.getElementById('loginLoader').classList.remove('hidden');
+            document.getElementById('submitLoginBtn').disabled = true;
+
+            const emailInput = document.getElementById('email').value.trim();
+            const passwordInput = document.getElementById('password').value;
+
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            if (emailInput === "admin@system.com") {
+                if (passwordInput === "Admin@2026") {
+                    let adminUser = { email: emailInput, market: "الإدارة العامة", role: "admin" };
+                    localStorage.setItem("userSession", JSON.stringify(adminUser));
+                    
+                    document.getElementById('loginLoader').classList.add('hidden');
+                    document.getElementById('submitLoginBtn').disabled = false;
+                    routeUser(adminUser);
+                    return;
+                } else {
+                    alert("❌ كلمة المرور الخاصة بالأدمن غير صحيحة!");
+                    document.getElementById('loginLoader').classList.add('hidden');
+                    document.getElementById('submitLoginBtn').disabled = false;
+                    return;
+                }
+            }
+
+            try {
+                const q = query(collection(db, "users"), where("email", "==", emailInput));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    alert("❌ هذا البريد الإلكتروني غير مسجل بالنظام!");
+                    document.getElementById('loginLoader').classList.add('hidden');
+                    document.getElementById('submitLoginBtn').disabled = false;
+                    return;
+                }
+
+                let userFound = null;
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    if (data.password === passwordInput) userFound = data;
+                });
+
+                if (userFound) {
+                    if (userFound.status !== 'active') {
+                        alert("⚠️ هذا الحساب تم إيقاف تفعيله (Deactive) من قبل المسؤول العام. لا يمكنك استخدام المشروع حالياً.");
+                        document.getElementById('loginLoader').classList.add('hidden');
+                        document.getElementById('submitLoginBtn').disabled = false;
+                        return;
+                    }
+
+                    if (userFound.expiryDate) {
+                        const today = new Date();
+                        const expiry = new Date(userFound.expiryDate);
+                        today.setHours(0,0,0,0);
+                        expiry.setHours(0,0,0,0);
+
+                        if (today > expiry) {
+                            alert(`❌ انتهت صلاحية هذا الحساب بتاريخ (${userFound.expiryDate}). يرجى مراجعة الأدمن لتجديد الاشتراك لتتمكن من تصفح المشروع.`);
+                            document.getElementById('loginLoader').classList.add('hidden');
+                            document.getElementById('submitLoginBtn').disabled = false;
+                            return;
+                        }
+                    }
+
+                    let storeUser = { email: userFound.email, market: userFound.market, role: "store" };
+                    localStorage.setItem("userSession", JSON.stringify(storeUser));
+                    
+                    document.getElementById('loginLoader').classList.add('hidden');
+                    document.getElementById('submitLoginBtn').disabled = false;
+                    routeUser(storeUser);
+                } else {
+                    alert("❌ كلمة المرور غير صحيحة!");
+                    document.getElementById('loginLoader').classList.add('hidden');
+                    document.getElementById('submitLoginBtn').disabled = false;
+                }
+            } catch (error) { 
+                alert("حدث خطأ أثناء محاولة الاتصال بالسيرفر الجغرافي."); 
+                document.getElementById('loginLoader').classList.add('hidden');
+                document.getElementById('submitLoginBtn').disabled = false;
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem("userSession");
+            activeListeners.forEach(unsub => unsub());
+            activeListeners = [];
+            document.getElementById('adminDashboardPage').classList.add('hidden');
+            document.getElementById('storeDashboardPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+        }
+
+        function switchStoreTab(tabName) {
+            document.getElementById('storeProductsTabContent').classList.add('hidden');
+            document.getElementById('storeMessagesTabContent').classList.add('hidden');
+            document.getElementById('btnStoreProductsTab').classList.remove('active');
+            document.getElementById('btnStoreMessagesTab').classList.remove('active');
+
+            const userSession = JSON.parse(localStorage.getItem("userSession"));
+            const marketName = userSession ? userSession.market : "";
+
+            if (tabName === 'products') {
+                document.getElementById('storeProductsTabContent').classList.remove('hidden');
+                document.getElementById('btnStoreProductsTab').classList.add('active');
+                listenToStoreCategories();
+                listenToStoreProducts(marketName);
+            } else if (tabName === 'messages') {
+                document.getElementById('storeMessagesTabContent').classList.remove('hidden');
+                document.getElementById('btnStoreMessagesTab').classList.add('active');
+                listenToMyMessages(marketName);
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            document.getElementById('adminOverviewTab').classList.add('hidden');
+            document.getElementById('adminUsersTab').classList.add('hidden');
+            document.getElementById('adminCategoriesTab').classList.add('hidden');
+            document.getElementById('adminMessagesTab').classList.add('hidden');
+            document.getElementById('adminNotificationsTab').classList.add('hidden');
+            
+            document.getElementById('btnAdminOverview').classList.remove('active');
+            document.getElementById('btnAdminUsers').classList.remove('active');
+            document.getElementById('btnAdminCategories').classList.remove('active');
+            document.getElementById('btnAdminMessages').classList.remove('active');
+            document.getElementById('btnAdminNotifications').classList.remove('active');
+
+            if (tabName === 'overview') {
+                document.getElementById('adminOverviewTab').classList.remove('hidden');
+                document.getElementById('btnAdminOverview').classList.add('active');
+                listenToAdminOverviewData();
+            } else if (tabName === 'users') {
+                document.getElementById('adminUsersTab').classList.remove('hidden');
+                document.getElementById('btnAdminUsers').classList.add('active');
+                listenToUsersInAdmin(); 
+            } else if (tabName === 'categories') {
+                document.getElementById('adminCategoriesTab').classList.remove('hidden');
+                document.getElementById('btnAdminCategories').classList.add('active');
+                listenToCategoriesInAdmin(); 
+            } else if (tabName === 'messages') {
+                document.getElementById('adminMessagesTab').classList.remove('hidden');
+                document.getElementById('btnAdminMessages').classList.add('active');
+                listenToAllMessagesInAdmin();
+            } else if (tabName === 'notifications') {
+                document.getElementById('adminNotificationsTab').classList.remove('hidden');
+                document.getElementById('btnAdminNotifications').classList.add('active');
+                loadStoresInNotificationsDropdown();
+            }
+        }
+
+        function listenToAdminOverviewData() {
+            const unsubProducts = onSnapshot(collection(db, "products"), (snapshot) => {
+                globalCounts.products = snapshot.size;
+                document.getElementById("totalProductsBadge").innerText = snapshot.size;
+
+                let categoryCounts = {};
+                snapshot.forEach((doc) => {
+                    const prod = doc.data();
+                    if (prod.category) {
+                        categoryCounts[prod.category] = (categoryCounts[prod.category] || 0) + 1;
+                    }
+                });
+                renderLiveCharts(categoryCounts);
+            });
+            activeListeners.push(unsubProducts);
+
+            const unsubCategoriesCount = onSnapshot(collection(db, "categories"), (snapshot) => {
+                globalCounts.categories = snapshot.size;
+                document.getElementById("totalCategoriesBadge").innerText = snapshot.size;
+                renderLiveCharts(null);
+            });
+            activeListeners.push(unsubCategoriesCount);
+
+            const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+                globalCounts.stores = snapshot.size;
+                document.getElementById("totalStoresBadge").innerText = snapshot.size;
+
+                const mapMockupContainer = document.getElementById("liveMapMockup");
+                mapMockupContainer.innerHTML = ""; 
+
+                snapshot.forEach((doc) => {
+                    const userData = doc.data();
+                    if (userData.market) {
+                        mapMockupContainer.innerHTML += `
+                            <div style="font-size:0.95rem; color:#1e293b; border-bottom:1px dashed #e2e8f0; padding-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                                <span><i class="fa-solid fa-location-pin" style="color: #ef4444; margin-left:8px;"></i>منفذ: <strong>${userData.market}</strong> (${userData.fullName || 'صاحب المتجر'})</span>
+                                <span style="font-size:0.8rem; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:12px;">مُتصل بالسحابة 🟢</span>
+                            </div>
+                        `;
+                    }
+                });
+                if(snapshot.empty) {
+                    mapMockupContainer.innerHTML = `<div style="text-align:center; color:#94a3b8;">لا توجد منافذ مسجلة حالياً</div>`;
+                }
+                renderLiveCharts(null);
+            });
+            activeListeners.push(unsubUsers);
+        }
+
+        function renderLiveCharts(categoryCounts) {
+            const ctxBar = document.getElementById('adminBarChart');
+            if (ctxBar) {
+                if (barChartInstance) barChartInstance.destroy();
+                barChartInstance = new Chart(ctxBar.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['المتاجر المسجلة', 'التصنيفات السحابية', 'المنتجات المراقبة'],
+                        datasets: [{
+                            label: 'إجمالي العدد الفعلي بالسحابة',
+                            data: [globalCounts.stores, globalCounts.categories, globalCounts.products],
+                            backgroundColor: ['#10b981', '#3b82f6', '#e65c40'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    }
+                });
+            }
+
+            if (categoryCounts) {
+                const ctxPie = document.getElementById('adminRiskChart');
+                if (!ctxPie) return;
+                if (riskChartInstance) riskChartInstance.destroy();
+
+                const labels = Object.keys(categoryCounts);
+                const dataValues = Object.values(categoryCounts);
+
+                const finalLabels = labels.length === 0 ? ['لا يوجد منتجات بالسحابة'] : labels;
+                const finalData = dataValues.length === 0 ? [1] : dataValues;
+                const colors = ['#3b82f6', '#f5a623', '#ef4444', '#10b981', '#a855f7', '#6366f1'];
+
+                riskChartInstance = new Chart(ctxPie.getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: finalLabels,
+                        datasets: [{ data: finalData, backgroundColor: colors.slice(0, finalLabels.length) }]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { font: { family: 'Segoe UI' } } } }
+                    }
+                });
+            }
+        }
+
+        function listenToUsersInAdmin() {
+            const tableBody = document.getElementById("usersTableBody");
+            const unsubUsersTab = onSnapshot(collection(db, "users"), (snapshot) => {
+                tableBody.innerHTML = "";
+                if(snapshot.empty) {
+                    tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">لا يوجد مستخدمين مسجلين.</td></tr>`;
+                    return;
+                }
+                snapshot.forEach((documentSnapshot) => {
+                    const user = documentSnapshot.data();
+                    const userId = documentSnapshot.id;
+                    const expiry = user.expiryDate ? user.expiryDate : "غير محدد";
+                    
+                    tableBody.innerHTML += `
+                    <tr>
+                        <td><strong>${user.fullName || 'بدون اسم'}</strong><br><small style="color:#64748b;">🏪 ${user.market || 'عام'}</small></td>
+                        <td>${user.email || ''}</td>
+                        <td><i class="fa-solid fa-calendar-days" style="color:#3b82f6;"></i> ${expiry}</td>
+                        <td>${user.status === 'active' ? '<span style="color:#10b981; font-weight:bold;">🟢 نشط</span>' : '<span style="color:#ef4444; font-weight:bold;">🔴 معطل</span>'}</td>
+                        <td style="text-align:center;">
+                            <button class="btn-toggle-status" onclick="toggleUserActiveStatus('${userId}', '${user.status}')">
+                                <i class="fa-solid fa-user-gear"></i> قلب الحالة
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+            });
+            activeListeners.push(unsubUsersTab);
+        }
+
+        async function toggleUserActiveStatus(userId, currentStatus) {
+            const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            try {
+                const userRef = doc(db, "users", userId);
+                await updateDoc(userRef, { status: newStatus });
+                alert(`🟢 تم تعديل حالة الحساب بنجاح في السحابة إلى: ${newStatus === 'active' ? 'نشط' : 'معطل'}`);
+            } catch (error) {
+                alert("حدث خطأ أثناء تعديل صلاحية المستخدم السحابي.");
+            }
+        }
+
+        function listenToCategoriesInAdmin() {
+            const tableBody = document.getElementById("categoriesTableBody");
+            const unsubCats = onSnapshot(collection(db, "categories"), (snapshot) => {
+                tableBody.innerHTML = "";
+                if (snapshot.empty) {
+                    tableBody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:#94a3b8;">لا توجد تصنيفات مضافة.</td></tr>`;
+                    return;
+                }
+                snapshot.forEach((doc) => {
+                    const cat = doc.data();
+                    const dateText = cat.createdAt ? new Date(cat.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'الآن';
+                    tableBody.innerHTML += `<tr><td><strong>📂 ${cat.name}</strong></td><td>${dateText}</td></tr>`;
+                });
+            });
+            activeListeners.push(unsubCats);
+        }
+
+        async function addNewCategory(event) {
+            event.preventDefault();
+            const catName = document.getElementById("categoryName").value.trim();
+            try {
+                await addDoc(collection(db, "categories"), { name: catName, createdAt: new Date() });
+                alert("🟢 تم حفظ التصنيف الجديد بنجاح في السحابة! سيتم الآن تحديث الصفحة...");
+                window.location.reload(); 
+            } catch (error) { alert("حدث خطأ أثناء حفظ التصنيف."); }
+        }
+
+        async function addNewUser(event) {
+            event.preventDefault();
+            try {
+                await addDoc(collection(db, "users"), {
+                    fullName: document.getElementById("userName").value,
+                    email: document.getElementById("userEmail").value.trim(),
+                    password: document.getElementById("userPassword").value,
+                    market: document.getElementById("userMarket").value,
+                    expiryDate: document.getElementById("userExpiryDate").value, 
+                    status: document.getElementById("userStatus").value,
+                    role: "store",
+                    createdAt: new Date()
+                });
+                alert("🚀 تم إضافة المستخدم الجديد وتحديد صلاحيته بنجاح! جاري تحديث الصفحة تلقائياً...");
+                window.location.reload(); 
+            } catch (e) { alert("حدث خطأ في الاتصال بالسحابة"); }
+        }
+
+        function listenToStoreCategories() {
+            const dropdown = document.getElementById("prodCategory");
+            const unsubStoreCats = onSnapshot(collection(db, "categories"), (snapshot) => {
+                dropdown.innerHTML = '<option value="">اختر التصنيف...</option>';
+                snapshot.forEach((doc) => {
+                    const cat = doc.data();
+                    dropdown.innerHTML += `<option value="${cat.name}">${cat.name}</option>`;
+                });
+            });
+            activeListeners.push(unsubStoreCats);
+        }
+
+        function listenToStoreProducts(marketName) {
+            const tableBody = document.querySelector("#storeProductsTable tbody");
+            const q = query(collection(db, "products"), where("marketOwner", "==", marketName));
+            const unsubStoreProds = onSnapshot(q, (snapshot) => {
+                tableBody.innerHTML = "";
+                if (snapshot.empty) {
+                    tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">المخزن فارغ، قم بإضافة منتجك الأول الآن.</td></tr>`;
+                    return;
+                }
+                snapshot.forEach((doc) => {
+                    const product = doc.data();
+                    
+                    // حساب تاريخ انتهاء الصلاحية حياً للعرض في القائمة بناءً على المدة المدخلة
+                    let expiryDateText = "غير محدد";
+                    if (product.productionDate && product.duration) {
+                        let prodDateObj = new Date(product.productionDate);
+                        prodDateObj.setDate(prodDateObj.getDate() + parseInt(product.duration));
+                        expiryDateText = prodDateObj.toISOString().split('T')[0];
+                    }
+
+                    tableBody.innerHTML += `
+                    <tr>
+                        <td><strong>📦 ${product.name}</strong></td>
+                        <td>📂 ${product.category}</td>
+                        <td>${product.productionDate}</td>
+                        <td>${product.duration} أيام</td>
+                        <td style="color:#ef4444; font-weight:bold;"><i class="fa-solid fa-hourglass-end"></i> ${expiryDateText}</td>
+                        <td><span style="color:#10b981; font-weight:bold;"><i class="fa-solid fa-circle-check"></i> مراقب حياً</span></td>
+                    </tr>`;
+                });
+            });
+            activeListeners.push(unsubStoreProds);
+        }
+
+        async function addNewProduct(event) {
+            event.preventDefault();
+            const userSession = JSON.parse(localStorage.getItem("userSession"));
+            const currentMarket = userSession ? userSession.market : "المتجر";
+
+            const categorySelected = document.getElementById("prodCategory").value;
+            const durationInput = parseInt(document.getElementById("prodDuration").value);
+
+            // 🚨 شرط الإجبار الخاص بمنتجات الألبان: لا تتعدى الصلاحية 14 يوماً
+            if (categorySelected.includes("ألبان") || categorySelected.includes("البان") || categorySelected.includes("جبن")) {
+                if (durationInput > 14) {
+                    alert("⚠️ خطأ في معايير الجودة السحابية: منتجات الألبان والأجبان الطازجة يجب ألا تزيد مدة صلاحيتها عن 14 يوماً كحد أقصى لحماية سلامة المستهلك.");
+                    return; // إيقاف العملية
+                }
+            }
+
+            const productData = {
+                name: document.getElementById("prodName").value.trim(),
+                category: categorySelected,
+                productionDate: document.getElementById("prodDate").value,
+                duration: durationInput,
+                marketOwner: currentMarket,
+                createdAt: new Date()
+            };
+
+            try {
+                await addDoc(collection(db, "products"), productData);
+                alert('🟢 تم إضافة المنتج بنجاح وتحديث الجدول فوراً! جاري إعادة تحميل الصفحة...');
+                window.location.reload(); 
+            } catch (error) { alert("حدث خطأ أثناء الاتصال بالسحابة."); }
+        }
+
+        /* --- 🔔 الميزات الجديدة لإرسال ومراقبة تنبيهات الصلاحية والـ Alerts حياً --- */
+
+        // تحميل قائمة المتاجر بداخل دروب داون صفحة إشعارات الأدمن
+        async function loadStoresInNotificationsDropdown() {
+            const dropdown = document.getElementById("notifTargetStore");
+            dropdown.innerHTML = '<option value="">اختر المتجر لتنبيهه...</option>';
+            try {
+                const snapshot = await getDocs(collection(db, "users"));
+                snapshot.forEach((doc) => {
+                    const u = doc.data();
+                    if(u.market) {
+                        dropdown.innerHTML += `<option value="${u.market}">${u.market} (${u.fullName})</option>`;
+                    }
+                });
+            } catch (err) { console.error("خطأ في جلب منافذ المتاجر", err); }
+        }
+
+        // بث إشعار/تنبيه من الأدمن لحساب المتجر بالسحابة
+        async function sendAdminNotification(event) {
+            event.preventDefault();
+            const targetStore = document.getElementById("notifTargetStore").value;
+            const period = document.getElementById("notifPeriod").value;
+            const msg = document.getElementById("notifMessage").value.trim();
+
+            try {
+                await addDoc(collection(db, "alerts"), {
+                    targetStore: targetStore,
+                    period: period,
+                    message: msg,
+                    createdAt: new Date()
+                });
+                alert(`🔔 تم بث تنبيه الصلاحية (${period}) إلى متجر [${targetStore}] بنجاح!`);
+                window.location.reload();
+            } catch (error) {
+                alert("حدث خطأ أثناء إرسال الإشعار السحابي.");
+            }
+        }
+
+        // مراقبة التنبيهات القادمة حياً في شاشة المتجر المعني
+        function listenToIncomingAlerts(marketName) {
+            const container = document.getElementById("storeAlertsContainer");
+            const q = query(collection(db, "alerts"), where("targetStore", "==", marketName));
+            
+            onSnapshot(q, (snapshot) => {
+                container.innerHTML = "";
+                snapshot.forEach((documentSnapshot) => {
+                    const alertData = documentSnapshot.data();
+                    const alertId = documentSnapshot.id;
+                    
+                    container.innerHTML += `
+                        <div class="alert-card" id="alert-${alertId}">
+                            <div>
+                                <strong style="color:#ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> تنبيه عاجل من الإدارة العامة (${alertData.period}):</strong>
+                                <p style="margin: 5px 0 0 0; color:#2c3e50;">${alertData.message}</p>
+                            </div>
+                            <button onclick="dismissAlert('${alertId}')" style="background:#ef4444; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:0.8rem;">
+                                <i class="fa-solid fa-check"></i> تم الفحص والإخفاء
+                            </button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // مسح أو إخفاء التنبيه بعد مراجعته من المتجر
+        async function dismissAlert(alertId) {
+            if(confirm("هل قمت بفحص وإتلاف السلع منتهية الصلاحية بالفعل وترغب في أرشفة التنبيه؟")) {
+                try {
+                    await deleteDoc(doc(db, "alerts", alertId));
+                } catch (e) { alert("حدث خطأ أثناء إخفاء الإشعار."); }
+            }
+        }
+
+        async function sendStoreMessage(event) {
+            event.preventDefault();
+            const userSession = JSON.parse(localStorage.getItem("userSession"));
+            const currentMarket = userSession ? userSession.market : "متجر غير معروف";
+
+            const msgData = {
+                marketOwner: currentMarket,
+                subject: document.getElementById("msgSubject").value.trim(),
+                body: document.getElementById("msgBody").value.trim(),
+                status: "pending", 
+                createdAt: new Date()
+            };
+
+            try {
+                await addDoc(collection(db, "messages"), msgData);
+                alert('🟢 تم إرسال رسالتك بنجاح وسيتلقاها الأدمن فوراً! جاري إعادة تهيئة الصفحة...');
+                window.location.reload(); 
+            } catch (error) {
+                alert("حدث خطأ أثناء إرسال الرسالة إلى السحابة.");
+            }
+        }
+
+        function listenToMyMessages(marketName) {
+            const tableBody = document.getElementById("myMessagesTableBody");
+            const q = query(collection(db, "messages"), where("marketOwner", "==", marketName));
+            
+            const unsubMyMsgs = onSnapshot(q, (snapshot) => {
+                tableBody.innerHTML = "";
+                if (snapshot.empty) {
+                    tableBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8;">لم تقم بإرسال أي رسائل سابقاً.</td></tr>`;
+                    return;
+                }
+                snapshot.forEach((doc) => {
+                    const msg = doc.data();
+                    const dateText = msg.createdAt ? new Date(msg.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'الآن';
+                    
+                    let statusBadge = '';
+                    if(msg.status === 'pending') statusBadge = '<span class="status-badge status-pending">قيد الانتظار</span>';
+                    else if(msg.status === 'approved') statusBadge = '<span class="status-badge status-approved">✅ تم القبول</span>';
+                    else if(msg.status === 'rejected') statusBadge = '<span class="status-badge status-rejected">❌ تم الرفض</span>';
+
+                    tableBody.innerHTML += `
+                    <tr>
+                        <td><strong>${msg.subject}</strong></td>
+                        <td>${dateText}</td>
+                        <td>${statusBadge}</td>
+                    </tr>`;
+                });
+            });
+            activeListeners.push(unsubMyMsgs);
+        }
+
+        function listenToAllMessagesInAdmin() {
+            const tableBody = document.getElementById("adminMessagesTableBody");
+            
+            const unsubAdminMsgs = onSnapshot(collection(db, "messages"), (snapshot) => {
+                tableBody.innerHTML = "";
+                if (snapshot.empty) {
+                    tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">لا توجد أي رسائل أو طلبات واردة من المتاجر حالياً.</td></tr>`;
+                    return;
+                }
+                snapshot.forEach((documentSnapshot) => {
+                    const msg = documentSnapshot.data();
+                    const msgId = documentSnapshot.id;
+                    const dateText = msg.createdAt ? new Date(msg.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'الآن';
+                    
+                    let statusBadge = '';
+                    let actionButtons = '';
+
+                    if(msg.status === 'pending') {
+                        statusBadge = '<span class="status-badge status-pending">قيد الانتظار</span>';
+                        actionButtons = `
+                            <button class="btn-approve" onclick="updateMessageStatus('${msgId}', 'approved')"><i class="fa-solid fa-check"></i> موافقة</button>
+                            <button class="btn-reject" onclick="updateMessageStatus('${msgId}', 'rejected')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                        `;
+                    } else if(msg.status === 'approved') {
+                        statusBadge = '<span class="status-badge status-approved">✅ مقبول</span>';
+                        actionButtons = `<span style="color:#64748b; font-size:0.85rem;">تمت الموافقة مسبقاً</span>`;
+                    } else if(msg.status === 'rejected') {
+                        statusBadge = '<span class="status-badge status-rejected">❌ مرفوض</span>';
+                        actionButtons = `<span style="color:#64748b; font-size:0.85rem;">تم الرفض مسبقاً</span>`;
+                    }
+
+                    tableBody.innerHTML += `
+                    <tr>
+                        <td><span style="background:#f1f5f9; padding:4px 8px; border-radius:6px; font-weight:bold;"><i class="fa-solid fa-store" style="font-size:0.8rem;"></i> ${msg.marketOwner}</span></td>
+                        <td><strong>${msg.subject}</strong></td>
+                        <td style="max-width:250px; white-space: normal; word-break: break-all;">${msg.body}</td>
+                        <td>${dateText}</td>
+                        <td>${statusBadge}</td>
+                        <td style="text-align: center;">${actionButtons}</td>
+                    </tr>`;
+                });
+            });
+            activeListeners.push(unsubAdminMsgs);
+        }
+
+        async function updateMessageStatus(msgId, newStatus) {
+            try {
+                const messageRef = doc(db, "messages", msgId);
+                await updateDoc(messageRef, { status: newStatus });
+                alert(newStatus === 'approved' ? '🟢 تم قبول الطلب بنجاح وتحديث المتجر!' : '🔴 تم رفض الطلب بنجاح وتحديث المتجر!');
+            } catch (error) {
+                alert("حدث خطأ أثناء تحديث حالة الطلب السحابي.");
+            }
+        }
+    </script>
+</body>
+</html>
